@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#171022">
+<title>Pilot Baulur | KD 3886</title>
+<style>
+:root{--bg:#0c0913;--panel:#171222;--line:#3b2d53;--purple:#a784ed;--text:#f7f2ff;--muted:#b9accb;--green:#42d392;--yellow:#efc15c;--red:#f07886}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#291b43,#0c0913 55%);color:var(--text);font:15px system-ui,Arial}
+.wrap{max-width:1100px;margin:auto;padding:20px 14px 48px}.hero,.card,.stat{border:1px solid var(--line);border-radius:16px;background:#171222ed;padding:17px}
+.hero{padding:25px;background:linear-gradient(125deg,#30204c,#15101f 72%)}.kicker{font-size:11px;letter-spacing:2px;color:#d0bdf4;font-weight:800}
+.hero h1{font-size:clamp(30px,7vw,46px);margin:7px 0}.hero p,.muted,label,.note{color:var(--muted)}
+nav,.actions{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.tab,button{border:1px solid var(--line);background:#211832;color:var(--text);padding:11px 14px;border-radius:10px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}.tab.active,button.primary{background:var(--purple);color:#1a1028}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{min-width:0}.stat small{color:var(--muted)}.stat strong{display:block;font-size:28px;margin-top:5px}
+.card{margin-top:13px}.card h2{font-size:18px;margin:0 0 14px}label{display:block;font-size:13px;margin:0 0 6px}
+input,select{width:100%;padding:12px;background:#0e0b16;color:var(--text);border:1px solid var(--line);border-radius:9px}
+.formgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.full{grid-column:1/-1}.hidden{display:none!important}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);font-size:13px}
+th{color:#d0bdf4;font-size:11px}.pill{padding:4px 8px;border-radius:30px;font-size:11px;font-weight:800;white-space:nowrap}
+.hadir,.approved{color:var(--green);background:#42d39220}.izin,.pending{color:var(--yellow);background:#efc15c20}.absen,.rejected{color:var(--red);background:#f0788620}
+.note{font-size:12px;line-height:1.5}.msg{padding:11px;border-radius:9px;margin:10px 0;background:#292039;color:#e7d9ff;font-size:13px}
+.error{background:#401e2b;color:#ffc5cd}.ok{background:#153629;color:#baf4d8}.empty{text-align:center;color:var(--muted);padding:22px}
+.right{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.footer{text-align:center;color:#827493;font-size:12px;margin-top:25px}
+.slot{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}.slot strong{display:block;margin-bottom:5px}
+@media(max-width:680px){.grid{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr}.full{grid-column:auto}.wrap{padding:12px 10px 35px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="hero"><div class="kicker">RISE OF KINGDOMS • KINGDOM 3886</div><h1>PILOT BAULUR</h1><p>Kingdom Attendance Management System</p></header>
+<div id="notice" class="msg hidden"></div>
+<section id="authPanel" class="card">
+<h2>Masuk / Daftar Peserta</h2><p class="note">Daftar menggunakan email dan nama Pilot. Akun baru harus dikonfirmasi melalui email dan disetujui admin.</p>
+<form id="authForm" class="formgrid">
+<div><label>Email</label><input id="email" type="email" required autocomplete="email"></div>
+<div><label>Password (minimal 8 karakter)</label><input id="password" type="password" minlength="8" required autocomplete="current-password"></div>
+<div class="full" id="pilotNameField"><label>Nama Pilot (khusus pendaftaran)</label><input id="pilotName" minlength="2" maxlength="50" placeholder="Nama Pilot"></div>
+<div class="full actions"><button class="primary" id="loginBtn">Masuk</button><button type="button" id="signupBtn">Daftar akun peserta</button></div>
+</form><p class="note">Jika baru mendaftar, periksa email untuk konfirmasi. Persetujuan admin terpisah dari konfirmasi email.</p>
+</section>
+
+<section id="appPanel" class="hidden">
+<div class="right" style="margin:12px 0"><div><strong id="welcome"></strong><div class="note" id="roleLabel"></div></div><button id="logoutBtn">Keluar</button></div>
+<nav>
+<button class="tab active" data-page="attendance">Absensi</button>
+<button class="tab" data-page="accounts">Akun Baulur</button>
+<button class="tab" data-page="dashboard">Dashboard</button>
+<button class="tab" data-page="ranking">Ranking</button>
+<button class="tab hidden" id="adminTab" data-page="admin">Admin</button>
+</nav>
+
+<section id="attendance" class="page">
+<div class="grid">
+<div class="stat"><small>Total akun terjadwal</small><strong id="total">0</strong></div>
+<div class="stat"><small>Hadir</small><strong id="present">0</strong></div>
+<div class="stat"><small>Izin</small><strong id="excused">0</strong></div>
+<div class="stat"><small>Tidak hadir</small><strong id="missing">0</strong></div>
+</div>
+<div class="card"><h2>Jadwal absensi aktif</h2><div id="activeSchedule" class="empty">Memuat jadwal...</div></div>
+<div class="card"><h2>Riwayat absensi akun saya</h2><div class="tablewrap"><table><thead><tr><th>Kegiatan</th><th>Waktu mulai (WITA)</th><th>Batas akhir (WITA)</th><th>Akun Baulur</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="myRoster"></tbody></table></div></div>
+</section>
+
+<section id="accounts" class="page hidden">
+<div class="card"><h2>Akun RoK yang terdaftar</h2><p class="note">Maksimal 3 akun: Baulur 1, Baulur 2, Baulur 3. Tidak wajib mengisi semua slot. Penambahan atau perubahan nama/ID akun harus disetujui admin.</p>
+<div id="accountList"></div></div>
+<div class="card"><h2>Ajukan akun baru / perubahan akun</h2>
+<form id="accountRequestForm" class="formgrid">
+<div><label>Slot akun</label><select id="slot"><option>Baulur 1</option><option>Baulur 2</option><option>Baulur 3</option></select></div>
+<div><label>Nama akun / IGN</label><input id="accountName" maxlength="50" required placeholder="Nama akun Rise of Kingdoms"></div>
+<div><label>Player ID</label><input id="accountPlayerId" maxlength="24" required inputmode="numeric" placeholder="Player ID"></div>
+<div class="full"><button class="primary">Kirim permohonan ke admin</button></div>
+</form><p class="note">Jika slot sudah terisi, permohonan akan menjadi perubahan data. Data lama tetap digunakan sampai perubahan disetujui.</p>
+</div>
+<div class="card"><h2>Status permohonan akun</h2><div class="tablewrap"><table><thead><tr><th>Slot</th><th>Nama akun diajukan</th><th>Player ID diajukan</th><th>Status</th><th>Tanggal</th></tr></thead><tbody id="myRequests"></tbody></table></div></div>
+</section>
+
+<section id="dashboard" class="page hidden">
+<div class="grid"><div class="stat"><small>Total akun terjadwal</small><strong id="dtotal">0</strong></div><div class="stat"><small>Hadir</small><strong id="dpresent">0</strong></div><div class="stat"><small>Izin</small><strong id="dexcused">0</strong></div><div class="stat"><small>Tidak hadir</small><strong id="dmissing">0</strong></div></div>
+<div class="card"><h2>Ringkasan kehadiran</h2><p id="rate" class="muted">Memuat data...</p></div>
+</section>
+<section id="ranking" class="page hidden"><div class="card"><h2>Ranking kedisiplinan</h2><p class="note">Ranking keseluruhan tersedia untuk admin.</p><div class="tablewrap"><table><thead><tr><th>Rank</th><th>Nama Pilot</th><th>Hadir</th><th>Izin</th><th>Tidak hadir</th><th>Total</th><th>Kehadiran</th></tr></thead><tbody id="rankings"></tbody></table></div></div></section>
+
+<section id="admin" class="page hidden">
+<div class="card"><h2>Buat jadwal absensi bersama</h2><p class="note">Satu jadwal berlaku untuk semua Pilot. Waktu diisi dalam WITA (UTC+8). Akun yang sudah disetujui saat jadwal diterbitkan akan masuk roster jadwal tersebut.</p>
+<form id="scheduleForm" class="formgrid">
+<div class="full"><label>Nama kegiatan</label><input id="scheduleTitle" maxlength="80" required placeholder="Contoh: Rally / Ark of Osiris"></div>
+<div><label>Tanggal mulai</label><input id="startDate" type="date" required></div><div><label>Jam mulai (WITA)</label><input id="startTime" type="time" required></div>
+<div><label>Tanggal batas akhir</label><input id="endDate" type="date" required></div><div><label>Jam batas akhir (WITA)</label><input id="endTime" type="time" required></div>
+<div class="full"><button class="primary">Simpan & terbitkan jadwal</button></div>
+</form></div>
+<div class="card"><h2>Daftar jadwal</h2><div class="tablewrap"><table><thead><tr><th>Kegiatan</th><th>Mulai (WITA)</th><th>Batas akhir (WITA)</th><th>Status</th><th>Jumlah akun roster</th></tr></thead><tbody id="scheduleRows"></tbody></table></div></div>
+<div class="card"><h2>Persetujuan akun Baulur</h2><div class="tablewrap"><table><thead><tr><th>Nama Pilot</th><th>Slot</th><th>Nama akun</th><th>Player ID</th><th>Permohonan</th><th>Aksi</th></tr></thead><tbody id="accountRequests"></tbody></table></div></div>
+<div class="card"><h2>Persetujuan akun Pilot</h2><div class="tablewrap"><table><thead><tr><th>Nama Pilot</th><th>Email</th><th>Daftar</th><th>Aksi</th></tr></thead><tbody id="pendingRows"></tbody></table></div></div>
+<div class="card"><h2>Rekap absensi</h2><p class="note">Status Tidak Hadir dihitung otomatis setelah batas akhir jadwal. Waktu untuk status tersebut menggunakan waktu batas akhir, bukan waktu ekspor.</p>
+<div class="formgrid"><div><label>Pilih jadwal untuk ekspor</label><select id="exportSchedule"></select></div><div class="actions" style="align-items:end"><button id="exportExcel" class="primary" type="button">Ekspor Excel UTC</button></div></div>
+<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Tanggal absensi (UTC)</th><th>Keterangan</th><th>Nama Pilot</th><th>Nama akun yang di-Pilot</th><th>ID akun yang di-Pilot</th></tr></thead><tbody id="reportRows"></tbody></table></div>
+</div>
+</section>
+</section>
+<div class="footer">PILOT BAULUR • KD 3886 • Online system</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/exceljs/dist/exceljs.min.js"></script>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const SUPABASE_URL='https://ecwvjmeohiayesinzokg.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_sYRKY38a_yVY7m3OekCh7g_zA5OYLE2';
+const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $=id=>document.getElementById(id);
+let session=null,profile=null,accounts=[],requests=[],schedules=[],roster=[],report=[];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,tz='Asia/Makassar')=>v?new Date(v).toLocaleString('id-ID',{timeZone:tz,hour12:false}):'-';
+const utcStamp=v=>v?new Date(v).toISOString().replace('T',' ').slice(0,19)+' UTC':'-';
+const msg=(s,type='')=>{$('notice').textContent=s;$('notice').className='msg '+type};
+const hideAuth=()=>{$('authPanel').classList.add('hidden');$('appPanel').classList.remove('hidden')};
+const showAuth=()=>{$('authPanel').classList.remove('hidden');$('appPanel').classList.add('hidden')};
+const isAdmin=()=>profile?.role==='admin';
+const badge=s=>`<span class="pill ${s==='Hadir'?'hadir':s==='Izin'?'izin':s==='Tidak Hadir'?'absen':s==='approved'?'approved':s==='rejected'?'rejected':'pending'}">${esc(s||'Menunggu')}</span>`;
+function setPage(id){document.querySelectorAll('.tab[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.page').forEach(p=>p.classList.toggle('hidden',p.id!==id))}
+function gate(){if(profile.role==='admin')return true;if(profile.role!=='participant'){showAuth();msg('Role akun tidak dikenali. Hubungi admin.','error');return false}if(profile.approval_status!=='approved'){showAuth();msg(profile.approval_status==='pending'?'Akun Pilot masih menunggu persetujuan admin.':'Pendaftaran akun tidak disetujui. Hubungi admin.','error');return false}return true}
+async function loadProfile(){const {data,error}=await sb.from('profiles').select('id,email,role,pilot_name,approval_status,created_at').eq('id',session.user.id).single();if(error)throw error;profile=data}
+function showApp(){hideAuth();$('welcome').textContent=(profile.pilot_name||'Pilot')+' • '+profile.email;$('roleLabel').textContent=isAdmin()?'Administrator':'Peserta disetujui';$('adminTab').classList.toggle('hidden',!isAdmin());}
+async function loadParticipantData(){
+ const [a,q,s,r]=await Promise.all([
+  sb.from('pilot_accounts').select('id,user_id,slot,account_name,player_id,created_at').eq('user_id',session.user.id).order('slot'),
+  sb.from('pilot_account_requests').select('id,user_id,slot,requested_account_name,requested_player_id,request_status,created_at').eq('user_id',session.user.id).order('created_at',{ascending:false}),
+  sb.from('attendance_schedules').select('id,title,starts_at,ends_at,schedule_status').eq('schedule_status','published').order('starts_at',{ascending:false}),
+  sb.from('schedule_attendance_report').select('*').eq('user_id',session.user.id).order('starts_at',{ascending:false})
+ ]);
+ for(const x of [a,q,s,r])if(x.error)throw x.error;
+ accounts=a.data||[];requests=q.data||[];schedules=s.data||[];report=r.data||[];
+ const {data:ro,error:re}=await sb.from('schedule_attendance_roster').select('id,schedule_id,user_id,slot_snapshot,account_name_snapshot,player_id_snapshot,attendance_status,submitted_at').eq('user_id',session.user.id);
+ if(re)throw re;roster=ro||[];
+ renderAccounts();renderRequests();renderMyRoster();renderStats(report);
+}
+function renderAccounts(){
+ const el=$('accountList');el.innerHTML=['Baulur 1','Baulur 2','Baulur 3'].map(slot=>{const a=accounts.find(x=>x.slot===slot);const pending=requests.find(x=>x.slot===slot&&x.request_status==='pending');return `<div class="slot"><strong>${slot}</strong>${a?`<div>${esc(a.account_name)} • ID: ${esc(a.player_id)}</div><div class="note">Akun disetujui</div>`:'<div class="muted">Belum terdaftar</div>'}${pending?`<div style="margin-top:6px">${badge('pending')} <span class="note">Permohonan menunggu admin</span></div>`:''}</div>`}).join('');
+}
+function renderRequests(){$('myRequests').innerHTML=requests.length?requests.map(x=>`<tr><td>${esc(x.slot)}</td><td>${esc(x.requested_account_name)}</td><td>${esc(x.requested_player_id)}</td><td>${badge(x.request_status)}</td><td>${fmt(x.created_at)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">Belum ada permohonan.</td></tr>'}
+function renderMyRoster(){
+ const published=schedules.filter(s=>roster.some(r=>r.schedule_id===s.id));
+ $('activeSchedule').innerHTML=published.length?published.map(s=>`<div class="slot"><strong>${esc(s.title)}</strong><div>Mulai: ${fmt(s.starts_at)} WITA</div><div>Batas akhir: ${fmt(s.ends_at)} WITA</div></div>`).join(''):'Belum ada jadwal aktif yang memiliki roster akun Anda.';
+ $('myRoster').innerHTML=roster.length?roster.map(r=>{const s=schedules.find(x=>x.id===r.schedule_id);const calculated=report.find(x=>x.schedule_id===r.schedule_id&&x.slot_snapshot===r.slot_snapshot&&x.player_id_snapshot===r.player_id_snapshot);const currentStatus=calculated?.attendance_status||r.attendance_status;return `<tr><td>${esc(s?.title||'Jadwal')}</td><td>${fmt(s?.starts_at)}</td><td>${fmt(s?.ends_at)}</td><td>${esc(r.slot_snapshot)} • ${esc(r.account_name_snapshot)}</td><td>${badge(currentStatus||'Menunggu')}</td><td>${currentStatus?'-':`<button class="primary" data-attend="${r.id}" data-status="Hadir">Hadir</button> <button data-attend="${r.id}" data-status="Izin">Izin</button>`}</td></tr>`}).join(''):'<tr><td colspan="6" class="empty">Belum ada jadwal absensi untuk akun Anda.</td></tr>';
+ $('myRoster').querySelectorAll('[data-attend]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await sb.rpc('submit_schedule_attendance',{p_roster_id:b.dataset.attend,p_status:b.dataset.status});if(error){msg('Absensi gagal: '+error.message,'error');b.disabled=false}else{msg('Absensi berhasil dikirim.','ok');await refreshAll()}});
+}
+function renderStats(rows){
+ const counts={Hadir:0,Izin:0,'Tidak Hadir':0};rows.forEach(r=>{if(counts[r.attendance_status]!==undefined)counts[r.attendance_status]++});
+ const total=rows.length;[['total',total],['present',counts.Hadir],['excused',counts.Izin],['missing',counts['Tidak Hadir']],['dtotal',total],['dpresent',counts.Hadir],['dexcused',counts.Izin],['dmissing',counts['Tidak Hadir']]].forEach(([id,v])=>$(id).textContent=v);
+ $('rate').textContent=total?`Kehadiran: ${Math.round(counts.Hadir/total*100)}% • Hadir ${counts.Hadir}, Izin ${counts.Izin}, Tidak Hadir ${counts['Tidak Hadir']}.`:'Belum ada data absensi.';
+ $('rankings').innerHTML=isAdmin()?'<tr><td colspan="7" class="empty">Ranking tersedia pada rekap admin berdasarkan seluruh roster jadwal.</td></tr>':'<tr><td colspan="7" class="empty">Ranking keseluruhan hanya dapat dilihat admin.</td></tr>';
+}
+async function loadAdminData(){
+ const [p,q,s,rep]=await Promise.all([
+  sb.from('profiles').select('id,email,role,pilot_name,approval_status,created_at').order('created_at',{ascending:false}),
+  sb.from('pilot_account_requests').select('id,user_id,slot,requested_account_name,requested_player_id,request_status,created_at').eq('request_status','pending').order('created_at'),
+  sb.from('attendance_schedules').select('*').order('starts_at',{ascending:false}),
+  sb.from('schedule_attendance_report').select('*').order('starts_at',{ascending:false})
+ ]);
+ for(const x of [p,q,s,rep])if(x.error)throw x.error;
+ requests=q.data||[];schedules=s.data||[];report=rep.data||[];
+ $('pendingRows').innerHTML=(p.data||[]).filter(x=>x.role==='participant'&&x.approval_status==='pending').map(x=>`<tr><td>${esc(x.pilot_name||'-')}</td><td>${esc(x.email)}</td><td>${fmt(x.created_at)}</td><td><button class="primary" data-user="${x.id}" data-approve="true">Setujui</button> <button data-user="${x.id}" data-approve="false">Tolak</button></td></tr>`).join('')||'<tr><td colspan="4" class="empty">Tidak ada pendaftaran menunggu.</td></tr>';
+ $('pendingRows').querySelectorAll('[data-user]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {data,error}=await sb.rpc('admin_review_signup',{p_user_id:b.dataset.user,p_approve:b.dataset.approve==='true'});if(error)msg(error.message,'error');else if(!data)msg('Permohonan sudah diproses atau tidak ditemukan.','error');else{msg('Status pendaftaran berhasil diperbarui.','ok');await refreshAll()}});
+ await renderAdminAccounts();
+ $('scheduleRows').innerHTML=schedules.map(s=>`<tr><td>${esc(s.title)}</td><td>${fmt(s.starts_at)}</td><td>${fmt(s.ends_at)}</td><td>${badge(s.schedule_status)}</td><td>${report.filter(r=>r.schedule_id===s.id).length}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Belum ada jadwal.</td></tr>';
+ $('exportSchedule').innerHTML=schedules.filter(s=>s.schedule_status==='published').map(s=>`<option value="${s.id}">${esc(s.title)} — ${fmt(s.starts_at)}</option>`).join('')||'<option value="">Belum ada jadwal terbit</option>';
+ renderStats(report);renderReport();
+}
+async function renderAdminAccounts(){
+ const {data:profiles,error}=await sb.from('profiles').select('id,pilot_name').eq('role','participant');if(error)throw error;
+ const nameMap=new Map((profiles||[]).map(p=>[p.id,p.pilot_name||'Pilot']));
+ $('accountRequests').innerHTML=requests.length?requests.map(r=>`<tr><td>${esc(nameMap.get(r.user_id)||'Pilot')}</td><td>${esc(r.slot)}</td><td>${esc(r.requested_account_name)}</td><td>${esc(r.requested_player_id)}</td><td>${fmt(r.created_at)}</td><td><button class="primary" data-req="${r.id}" data-approve="true">Setujui</button> <button data-req="${r.id}" data-approve="false">Tolak</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty">Tidak ada permohonan akun menunggu.</td></tr>';
+ $('accountRequests').querySelectorAll('[data-req]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {data,error}=await sb.rpc('admin_review_pilot_account_request',{p_request_id:b.dataset.req,p_approve:b.dataset.approve==='true'});if(error)msg('Gagal: '+error.message,'error');else if(!data)msg('Permohonan sudah diproses atau tidak ditemukan.','error');else{msg('Permohonan akun diproses.','ok');await refreshAll()}});
+}
+function renderReport(){
+ const id=$('exportSchedule').value;const rows=report.filter(r=>r.schedule_id===id);
+ $('reportRows').innerHTML=rows.length?rows.map(r=>`<tr><td>${utcStamp(r.attendance_timestamp_utc)}</td><td>${esc(r.attendance_status)}</td><td>${esc(r.pilot_name_snapshot)}</td><td>${esc(r.account_name_snapshot)}</td><td>${esc(r.player_id_snapshot)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">Pilih jadwal yang memiliki data roster.</td></tr>';
+}
+async function refreshAll(){if(!session||!profile)return;await loadParticipantData();if(isAdmin())await loadAdminData()}
+function toWitaIso(date,time){return new Date(`${date}T${time}:00+08:00`).toISOString()}
+$('authForm').onsubmit=async e=>{e.preventDefault();$('loginBtn').disabled=true;const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('loginBtn').disabled=false;if(error)msg(error.message,'error')};
+$('signupBtn').onclick=async()=>{const name=$('pilotName').value.trim();if(name.length<2){msg('Nama Pilot wajib diisi minimal 2 karakter.','error');return}const {error}=await sb.auth.signUp({email:$('email').value.trim(),password:$('password').value,options:{data:{pilot_name:name},emailRedirectTo:location.href}});if(error)msg(error.message,'error');else msg('Pendaftaran berhasil. Periksa email untuk konfirmasi, kemudian tunggu persetujuan admin.','ok')};
+$('logoutBtn').onclick=async()=>{await sb.auth.signOut();session=null;profile=null;showAuth()};
+$('accountRequestForm').onsubmit=async e=>{e.preventDefault();const {error}=await sb.rpc('submit_pilot_account_request',{p_slot:$('slot').value,p_account_name:$('accountName').value.trim(),p_player_id:$('accountPlayerId').value.trim()});if(error)msg('Permohonan gagal: '+error.message,'error');else{msg('Permohonan akun dikirim ke admin.','ok');$('accountRequestForm').reset();await refreshAll()}};
+$('scheduleForm').onsubmit=async e=>{e.preventDefault();const start=toWitaIso($('startDate').value,$('startTime').value),end=toWitaIso($('endDate').value,$('endTime').value);if(new Date(start)<=new Date()||new Date(end)<=new Date(start)){msg('Waktu mulai harus di masa depan dan batas akhir harus setelah waktu mulai.','error');return}const b=e.submitter;b.disabled=true;try{const {data,error}=await sb.from('attendance_schedules').insert({title:$('scheduleTitle').value.trim(),starts_at:start,ends_at:end,schedule_status:'draft',created_by:session.user.id}).select('id').single();if(error)throw error;const {data:count,error:publishError}=await sb.rpc('admin_publish_attendance_schedule',{p_schedule_id:data.id});if(publishError)throw publishError;msg(`Jadwal berhasil diterbitkan. ${count} akun masuk roster absensi.`,'ok');$('scheduleForm').reset();await refreshAll()}catch(err){msg('Jadwal belum berhasil diterbitkan: '+err.message,'error')}finally{b.disabled=false}};
+$('exportSchedule').onchange=renderReport;
+$('exportExcel').onclick=async()=>{
+ const id=$('exportSchedule').value;if(!id){msg('Belum ada jadwal untuk diekspor.','error');return}
+ try{
+  const rows=report.filter(r=>r.schedule_id===id);if(!rows.length){msg('Tidak ada data roster untuk jadwal ini.','error');return}
+  const wb=new ExcelJS.Workbook();wb.creator='Pilot Baulur KD 3886';const ws=wb.addWorksheet('Rekap Absensi');
+  ws.columns=[{header:'Tanggal Absensi (UTC)',key:'date',width:25},{header:'Keterangan',key:'status',width:18},{header:'Nama Pilot',key:'pilot',width:24},{header:'Nama Akun yang di-Pilot',key:'account',width:30},{header:'ID Akun yang di-Pilot',key:'pid',width:24}];
+  rows.forEach(r=>ws.addRow({date:utcStamp(r.attendance_timestamp_utc),status:r.attendance_status,pilot:r.pilot_name_snapshot,account:r.account_name_snapshot,pid:r.player_id_snapshot}));
+  ws.views=[{state:'frozen',ySplit:1}];ws.autoFilter={from:{row:1,column:1},to:{row:1,column:5}};ws.getRow(1).height=30;ws.getRow(1).eachCell(c=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF6F4AA8'}};c.font={bold:true,color:{argb:'FFFFFFFF'}};c.alignment={vertical:'middle',wrapText:true,horizontal:'center'}});
+  ws.eachRow((row,n)=>{if(n>1){row.eachCell(c=>{c.alignment={vertical:'middle',wrapText:true};c.border={bottom:{style:'hair',color:{argb:'FFE4DDEE'}}}});const c=row.getCell(2);c.font={bold:true,color:{argb:c.value==='Hadir'?'FF1F7A4D':c.value==='Izin'?'FF8A681B':'FF8D3443'}}}});
+  const blob=new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Rekap-Pilot-Baulur-KD3886-UTC.xlsx';a.click();URL.revokeObjectURL(url);msg('File Excel berhasil dibuat.','ok');
+ }catch(err){msg('Ekspor gagal: '+err.message,'error')}
+};
+document.querySelectorAll('.tab[data-page]').forEach(b=>b.onclick=()=>setPage(b.dataset.page));
+if(!window.ExcelJS)msg('Library Excel gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.','error');
+const {data:{session:initialSession}}=await sb.auth.getSession();session=initialSession;
+if(session){try{await loadProfile();if(gate()){showApp();await refreshAll()}}catch(e){msg('Profil gagal dimuat: '+e.message,'error');showAuth()}}else showAuth();
+sb.auth.onAuthStateChange(async(_event,newSession)=>{session=newSession;if(!session){profile=null;showAuth();return}try{await loadProfile();if(gate()){showApp();await refreshAll()}}catch(e){msg('Profil gagal dimuat: '+e.message,'error');showAuth()}});
+</script>
+</body>
+</html>
